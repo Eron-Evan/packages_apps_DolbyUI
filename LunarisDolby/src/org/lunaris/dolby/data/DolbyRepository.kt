@@ -110,7 +110,7 @@ class DolbyRepository(private val context: Context) : AutoCloseable {
             dolbyEffect.setDapParameter(DsParam.BASS_ENHANCER_ENABLE, bassEnabled, profile)
             
             if (volumeLevelerSupported) {
-                val volumeLeveler = prefs.getBoolean(DolbyConstants.PREF_VOLUME, false)
+                val volumeLeveler = prefs.getBoolean(DolbyConstants.PREF_VOLUME, true)
                 dolbyEffect.setDapParameter(DsParam.VOLUME_LEVELER_ENABLE, volumeLeveler, profile)
             }
             
@@ -120,10 +120,26 @@ class DolbyRepository(private val context: Context) : AutoCloseable {
         }
     }
 
+    private fun ensureVolumeLevelerDefault() {
+        if (!volumeLevelerSupported) return
+        try {
+            context.resources.getStringArray(R.array.dolby_profile_values)
+                .map { it.toInt() }
+                .forEach { p ->
+                    if (!getProfilePrefs(p).contains(DolbyConstants.PREF_VOLUME)) {
+                        setVolumeLevelerEnabled(p, true)
+                    }
+                }
+        } catch (e: Exception) {
+            DolbyConstants.dlog(TAG, "Error applying volume leveler default: ${e.message}")
+        }
+    }
+
     fun applySavedState() {
     checkEffect()
         val enabled = defaultPrefs.getBoolean(DolbyConstants.PREF_ENABLE, false)
         dolbyEffect.dsOn = enabled
+        ensureVolumeLevelerDefault()
         if (enabled) {
             restoreSavedProfileIfNeeded()
         }
@@ -735,6 +751,7 @@ class DolbyRepository(private val context: Context) : AutoCloseable {
             checkEffect()
             dolbyEffect.resetProfileSpecificSettings(profile)
             context.deleteSharedPreferences("profile_$profile")
+            setVolumeLevelerEnabled(profile, true)
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Error resetting profile: ${e.message}")
         }
