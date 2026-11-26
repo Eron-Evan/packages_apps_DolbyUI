@@ -72,6 +72,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -895,6 +896,7 @@ fun ModernSettingSlider(
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
     var lastHapticValue by remember { mutableIntStateOf(value) }
+    var sliderValue by remember(value) { mutableFloatStateOf(value.toFloat().coerceIn(valueRange.start, valueRange.endInclusive)) }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -923,7 +925,7 @@ fun ModernSettingSlider(
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
-                        text = valueLabel(value),
+                        text = valueLabel(sliderValue.toInt()),
                         style = MaterialTheme.typography.labelLargeEmphasized,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -934,7 +936,7 @@ fun ModernSettingSlider(
             Spacer(modifier = Modifier.height(6.dp))
 
             Slider(
-                value = value.toFloat().coerceIn(valueRange.start, valueRange.endInclusive),
+                value = sliderValue,
                 onValueChange = { newValue ->
                     val intValue = newValue.toInt()
                     if (intValue != lastHapticValue) {
@@ -943,10 +945,11 @@ fun ModernSettingSlider(
                         }
                         lastHapticValue = intValue
                     }
-                    onValueChange(newValue)
+                    sliderValue = newValue
                 },
                 valueRange = valueRange,
                 steps = steps,
+                onValueChangeFinished = { onValueChange(sliderValue) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = SliderDefaults.colors(
                     thumbColor = MaterialTheme.colorScheme.primary,
